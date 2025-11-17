@@ -1,0 +1,964 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "This is the API documentation for the VL/OFF Backend service.",
+        "title": "VL/OFF Backend API",
+        "contact": {},
+        "version": "1.0"
+    },
+    "basePath": "/",
+    "paths": {
+        "/api/v1/addresses/search": {
+            "get": {
+                "description": "Поиск адресов по строке запроса с возвращением координат",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "addresses"
+                ],
+                "summary": "Поиск адресов",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Строка поиска адреса",
+                        "name": "query",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Список найденных адресов",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/handler.AddressSearchResult"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка валидации",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/blackouts/details": {
+            "get": {
+                "description": "Возвращает детальную информацию об отключениях для здания по указанным координатам",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "blackouts"
+                ],
+                "summary": "Получить детали отключений по координатам",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID отключения",
+                        "name": "blackout_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Детали отключений",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Blackout"
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка валидации",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/blackouts/last": {
+            "get": {
+                "description": "Возвращает статистику отключений за указанный период времени",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "blackouts"
+                ],
+                "summary": "Получить статистику отключений",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Период в минутах (по умолчанию 60)",
+                        "name": "from_minutes",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Список отключений",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/handler.BlackoutStat"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/blackouts/map": {
+            "get": {
+                "description": "Возвращает точки с отключениями для отображения на карте с возможностью фильтрации",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "blackouts"
+                ],
+                "summary": "Получить данные для карты отключений",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Границы карты в формате 'ne_lat,ne_lng,sw_lat,sw_lng'",
+                        "name": "bounds",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "array",
+                        "description": "Фильтр по типам отключений",
+                        "name": "types[]",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Данные для карты",
+                        "schema": {
+                            "$ref": "#/definitions/domain.BlackoutMapData"
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка валидации",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/blackouts/monitoring": {
+            "get": {
+                "description": "Возвращает временные ряды данных об отключениях с настраиваемым периодом и детализацией",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "blackouts"
+                ],
+                "summary": "Получить данные мониторинга отключений",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Дата начала (YYYY-MM-DD или RFC3339)",
+                        "name": "start_date",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Дата окончания (YYYY-MM-DD или RFC3339)",
+                        "name": "end_date",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Детализация: minute, hour, day (по умолчанию hour)",
+                        "name": "granularity",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Данные мониторинга",
+                        "schema": {
+                            "$ref": "#/definitions/domain.BlackoutMonitoringData"
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка валидации",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/blackouts/summary": {
+            "get": {
+                "description": "Возвращает сводную статистику отключений за указанный день",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "blackouts"
+                ],
+                "summary": "Получить сводку отключений за день",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Дата в формате YYYY-MM-DD (по умолчанию сегодня)",
+                        "name": "date",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Сводка за день",
+                        "schema": {
+                            "$ref": "#/definitions/domain.BlackoutDaySummary"
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка валидации",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organizations": {
+            "get": {
+                "description": "Возвращает последние count организаций с активными отключениями по убыванию",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "organizations"
+                ],
+                "summary": "Получить список управляющих организаций",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Количество записей (максимум 100)",
+                        "name": "count",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Список организаций",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/domain.Organization"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка валидации параметров",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/stability/index": {
+            "post": {
+                "description": "Возвращает индекс стабильности коммунальных услуг для указанной локации за определенный период",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "stability"
+                ],
+                "summary": "Получить индекс стабильности коммунальных услуг",
+                "parameters": [
+                    {
+                        "description": "Параметры запроса",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.StabilityIndexRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Индекс стабильности",
+                        "schema": {
+                            "$ref": "#/definitions/domain.StabilityIndex"
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка валидации",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Локация не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/stability/polygon": {
+            "post": {
+                "description": "Возвращает полигон области на основе координат всех зданий в данной локации",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "stability"
+                ],
+                "summary": "Получить полигон области",
+                "parameters": [
+                    {
+                        "description": "Параметры запроса",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.LocationPolygonRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Полигон области",
+                        "schema": {
+                            "$ref": "#/definitions/domain.LocationPolygon"
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка валидации",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Локация не найдена",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/stability/viewport": {
+            "post": {
+                "description": "Возвращает локации с полигонами и индексами стабильности для указанной области карты и уровня zoom",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "stability"
+                ],
+                "summary": "Получить данные для viewport карты",
+                "parameters": [
+                    {
+                        "description": "Параметры запроса",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handler.ViewportRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Данные viewport",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ViewportResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Ошибка валидации",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Внутренняя ошибка сервера",
+                        "schema": {
+                            "$ref": "#/definitions/handler.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "delivery.ErrorDetails": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "details": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "delivery.ResponseContext": {
+            "type": "object",
+            "properties": {
+                "request_id": {
+                    "type": "string"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.Blackout": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "end_date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "initiator_name": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/domain.BlackoutType"
+                }
+            }
+        },
+        "domain.BlackoutDaySummary": {
+            "type": "object",
+            "properties": {
+                "affected_buildings_by_type": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "blackouts_by_type": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "date": {
+                    "type": "string"
+                },
+                "total_affected_buildings": {
+                    "type": "integer"
+                },
+                "total_blackouts": {
+                    "type": "integer"
+                }
+            }
+        },
+        "domain.BlackoutMapData": {
+            "type": "object",
+            "properties": {
+                "bounds": {
+                    "$ref": "#/definitions/domain.MapBounds"
+                },
+                "points": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.BlackoutMapPoint"
+                    }
+                },
+                "total_count": {
+                    "type": "integer"
+                },
+                "type_filter": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.BlackoutType"
+                    }
+                }
+            }
+        },
+        "domain.BlackoutMapPoint": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "blackout_count": {
+                    "type": "integer"
+                },
+                "blackout_types": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.BlackoutType"
+                    }
+                },
+                "building_id": {
+                    "type": "string"
+                },
+                "coordinates": {
+                    "$ref": "#/definitions/domain.Coordinates"
+                }
+            }
+        },
+        "domain.BlackoutMonitoringData": {
+            "type": "object",
+            "properties": {
+                "end_date": {
+                    "type": "string"
+                },
+                "granularity": {
+                    "$ref": "#/definitions/domain.TimeGranularity"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "summary": {
+                    "$ref": "#/definitions/domain.BlackoutSummary"
+                },
+                "time_series": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.BlackoutTimePoint"
+                    }
+                }
+            }
+        },
+        "domain.BlackoutSummary": {
+            "type": "object",
+            "properties": {
+                "average_per_period": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "number",
+                        "format": "float64"
+                    }
+                },
+                "blackouts_by_type": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "peak_time": {
+                    "type": "string"
+                },
+                "total_blackouts": {
+                    "type": "integer"
+                }
+            }
+        },
+        "domain.BlackoutTimePoint": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "integer"
+                    }
+                },
+                "timestamp": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.BlackoutType": {
+            "type": "string",
+            "enum": [
+                "cold_water",
+                "hot_water",
+                "electricity",
+                "heat"
+            ],
+            "x-enum-varnames": [
+                "BlackoutTypeColdWater",
+                "BlackoutTypeHotWater",
+                "BlackoutTypeElectricity",
+                "BlackoutTypeHeat"
+            ]
+        },
+        "domain.Bounds": {
+            "type": "object",
+            "properties": {
+                "north_east": {
+                    "$ref": "#/definitions/domain.Point"
+                },
+                "south_west": {
+                    "$ref": "#/definitions/domain.Point"
+                }
+            }
+        },
+        "domain.Coordinates": {
+            "type": "object",
+            "properties": {
+                "latitude": {
+                    "type": "number",
+                    "format": "float64"
+                },
+                "longitude": {
+                    "type": "number",
+                    "format": "float64"
+                }
+            }
+        },
+        "domain.LocationData": {
+            "type": "object",
+            "properties": {
+                "center": {
+                    "$ref": "#/definitions/domain.Point"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "polygon": {
+                    "$ref": "#/definitions/domain.LocationPolygon"
+                },
+                "stability": {
+                    "$ref": "#/definitions/domain.StabilityIndex"
+                }
+            }
+        },
+        "domain.LocationLevel": {
+            "type": "string",
+            "enum": [
+                "city",
+                "district",
+                "folk_district",
+                "street",
+                "building"
+            ],
+            "x-enum-varnames": [
+                "LocationLevelCity",
+                "LocationLevelDistrict",
+                "LocationLevelFolkDistrict",
+                "LocationLevelStreet",
+                "LocationLevelBuilding"
+            ]
+        },
+        "domain.LocationPolygon": {
+            "type": "object",
+            "properties": {
+                "level": {
+                    "$ref": "#/definitions/domain.LocationLevel"
+                },
+                "location_id": {
+                    "type": "string"
+                },
+                "points": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.Point"
+                    }
+                }
+            }
+        },
+        "domain.MapBounds": {
+            "type": "object",
+            "properties": {
+                "north_east": {
+                    "$ref": "#/definitions/domain.Coordinates"
+                },
+                "south_west": {
+                    "$ref": "#/definitions/domain.Coordinates"
+                }
+            }
+        },
+        "domain.Organization": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "problems_count": {
+                    "type": "integer"
+                }
+            }
+        },
+        "domain.Point": {
+            "type": "object",
+            "properties": {
+                "lat": {
+                    "type": "number"
+                },
+                "lon": {
+                    "type": "number"
+                }
+            }
+        },
+        "domain.StabilityIndex": {
+            "type": "object",
+            "properties": {
+                "calculated_at": {
+                    "type": "string"
+                },
+                "duration_score": {
+                    "type": "number"
+                },
+                "frequency_score": {
+                    "type": "number"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "index": {
+                    "type": "number"
+                },
+                "level": {
+                    "$ref": "#/definitions/domain.LocationLevel"
+                },
+                "metrics": {
+                    "$ref": "#/definitions/domain.StabilityMetrics"
+                },
+                "stability_level": {
+                    "$ref": "#/definitions/domain.StabilityLevel"
+                }
+            }
+        },
+        "domain.StabilityLevel": {
+            "type": "string",
+            "enum": [
+                "critical",
+                "medium",
+                "good"
+            ],
+            "x-enum-varnames": [
+                "StabilityLevelCritical",
+                "StabilityLevelMedium",
+                "StabilityLevelGood"
+            ]
+        },
+        "domain.StabilityMetrics": {
+            "type": "object",
+            "properties": {
+                "average_duration_hours": {
+                    "type": "number"
+                },
+                "has_sufficient_data": {
+                    "type": "boolean"
+                },
+                "last_blackout_date": {
+                    "type": "string"
+                },
+                "total_blackouts": {
+                    "type": "integer"
+                },
+                "total_duration_hours": {
+                    "type": "number"
+                }
+            }
+        },
+        "domain.TimeGranularity": {
+            "type": "string",
+            "enum": [
+                "minute",
+                "hour",
+                "day"
+            ],
+            "x-enum-varnames": [
+                "GranularityMinute",
+                "GranularityHour",
+                "GranularityDay"
+            ]
+        },
+        "handler.AddressSearchResult": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string"
+                },
+                "building_id": {
+                    "type": "string"
+                },
+                "coordinates": {
+                    "$ref": "#/definitions/domain.Coordinates"
+                }
+            }
+        },
+        "handler.BlackoutStat": {
+            "type": "object",
+            "properties": {
+                "end_date": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "initiator_name": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "start_date": {
+                    "type": "string"
+                },
+                "type": {
+                    "$ref": "#/definitions/domain.BlackoutType"
+                }
+            }
+        },
+        "handler.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "context": {
+                    "$ref": "#/definitions/delivery.ResponseContext"
+                },
+                "error": {
+                    "$ref": "#/definitions/delivery.ErrorDetails"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "error"
+                }
+            }
+        },
+        "handler.LocationPolygonRequest": {
+            "type": "object",
+            "properties": {
+                "level": {
+                    "type": "string"
+                },
+                "location_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "handler.StabilityIndexRequest": {
+            "type": "object",
+            "properties": {
+                "from_days": {
+                    "type": "integer"
+                },
+                "level": {
+                    "type": "string"
+                },
+                "location_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "handler.ViewportRequest": {
+            "type": "object",
+            "properties": {
+                "bounds": {
+                    "$ref": "#/definitions/domain.Bounds"
+                },
+                "from_days": {
+                    "type": "integer"
+                },
+                "zoom_level": {
+                    "type": "integer"
+                }
+            }
+        },
+        "handler.ViewportResponse": {
+            "type": "object",
+            "properties": {
+                "level": {
+                    "$ref": "#/definitions/domain.LocationLevel"
+                },
+                "locations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.LocationData"
+                    }
+                }
+            }
+        }
+    }
+}
